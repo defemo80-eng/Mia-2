@@ -2,9 +2,6 @@ name: Compilar Bloocks Dash APK
 
 on:
   push:
-    branches:
-      - main
-      - master
   workflow_dispatch:
 
 jobs:
@@ -19,13 +16,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
 
-      - name: Configurar Java JDK 21
+      - name: Configurar Java JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '17'
 
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
@@ -37,19 +33,21 @@ jobs:
 
       - name: Preparar proyecto Android con Capacitor
         run: |
-          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          npm install --no-save @capacitor/core@^6.2.0 @capacitor/cli@^6.2.0 @capacitor/android@^6.2.0
           if [ ! -d "android" ]; then
             npx cap add android
           fi
           npx cap sync android
 
-      - name: Aplicar ícono y orientación Android
+      - name: Aplicar ícono oficial de Bloocks Dash
         run: |
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
           for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
             mkdir -p "android/app/src/main/res/$dir"
             if [ -f "public/pwa-512x512.png" ]; then
               cp public/pwa-512x512.png "android/app/src/main/res/$dir/ic_launcher.png"
               cp public/pwa-512x512.png "android/app/src/main/res/$dir/ic_launcher_round.png"
+              cp public/pwa-512x512.png "android/app/src/main/res/$dir/ic_launcher_foreground.png"
             fi
           done
 
@@ -57,7 +55,7 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../BloocksDash.apk
 
       - name: Subir BloocksDash.apk descargable
