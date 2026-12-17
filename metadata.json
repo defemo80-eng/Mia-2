@@ -1,0 +1,6 @@
+{
+  "name": "Bloocks Dash",
+  "description": "Juego arcade de bloques 8x8 con Modo Clásico, Modo Aventura, 100 skins únicos que evolucionan con cada combo, efectos visuales y sonido sintetizado.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
