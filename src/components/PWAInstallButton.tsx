@@ -110,14 +110,23 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'c
               </div>
             )}
 
-            <div className="rounded-2xl bg-[#16274f] border border-white/10 p-3.5 space-y-1.5">
+            <div className="rounded-2xl bg-[#16274f] border border-white/10 p-3.5 space-y-2">
               <p className="text-xs font-black uppercase tracking-wider text-cyan-300">
-                Archivo .APK listo en el código
+                Descarga directa del .APK (sin ZIP)
               </p>
               <p className="text-xs text-blue-100 leading-relaxed">
-                El código ya genera <strong className="text-white">BloocksDash.apk</strong> firmado y listo para instalar en la sección{' '}
-                <strong className="text-white">Releases</strong> de GitHub, sin tener que extraer archivos ZIP.
+                Descarga <strong className="text-white">BloocksDash.apk</strong> y ábrelo desde la app{' '}
+                <strong className="text-white">Files / Mis archivos → Descargas</strong> (no desde el aviso del navegador).
               </p>
+              <a
+                href="https://github.com/defemo80-eng/Mia-2/releases/latest/download/BloocksDash.apk"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white flex items-center justify-center gap-1.5"
+              >
+                <Download className="w-4 h-4" />
+                <span>Descargar BloocksDash.apk</span>
+              </a>
             </div>
 
             <div className="flex gap-2 pt-1">
