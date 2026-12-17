@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -27,6 +30,9 @@ jobs:
         run: |
           npm install --legacy-peer-deps
           npm run build
+          if [ -d "dist/assets/aistudio" ]; then
+            find dist/assets/aistudio -type f ! -name 'file_00000000bd5882129604508c69fc797b_402d91ad.png' -delete
+          fi
 
       - name: Preparar proyecto Android con Capacitor
         run: |
@@ -60,23 +66,76 @@ jobs:
       - name: Aplicar ícono oficial de Bloocks Dash
         run: |
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
-          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi; do
             mkdir -p "android/app/src/main/res/$dir"
-            if [ -f "public/pwa-512x512.png" ]; then
-              cp public/pwa-512x512.png "android/app/src/main/res/$dir/ic_launcher.png"
-              cp public/pwa-512x512.png "android/app/src/main/res/$dir/ic_launcher_round.png"
-              cp public/pwa-512x512.png "android/app/src/main/res/$dir/ic_launcher_foreground.png"
+            if [ -f "public/pwa-192x192.png" ]; then
+              cp public/pwa-192x192.png "android/app/src/main/res/$dir/ic_launcher.png"
+              cp public/pwa-192x192.png "android/app/src/main/res/$dir/ic_launcher_round.png"
             fi
           done
+          mkdir -p "android/app/src/main/res/mipmap-xxxhdpi"
+          if [ -f "public/pwa-512x512.png" ]; then
+            cp public/pwa-512x512.png "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
+            cp public/pwa-512x512.png "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png"
+          fi
 
-      - name: Compilar APK de Android
+      - name: Compilar, alinear y firmar APK Release de Android
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../BloocksDash.apk
+          ./gradlew assembleRelease --no-daemon
+          cd ..
 
-      - name: Subir BloocksDash.apk descargable
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          BUILD_TOOLS=$(ls -d "$SDK_DIR/build-tools"/* | sort -V | tail -n1)
+          UNSIGNED_APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n1)
+
+          if [ -z "$UNSIGNED_APK" ]; then
+            echo "No se encontró el APK generado"
+            exit 1
+          fi
+
+          keytool -genkeypair -v \
+            -keystore release.keystore \
+            -alias bloocksdash \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass bloocks123 \
+            -keypass bloocks123 \
+            -dname "CN=Deiverux Studio, O=Deiverux Studio, C=CO"
+
+          "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED_APK" BloocksDash-aligned.apk
+
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks release.keystore \
+            --ks-key-alias bloocksdash \
+            --ks-pass pass:bloocks123 \
+            --key-pass pass:bloocks123 \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out BloocksDash.apk \
+            BloocksDash-aligned.apk
+
+          "$BUILD_TOOLS/apksigner" verify --verbose BloocksDash.apk
+          ls -lh BloocksDash.apk
+
+      - name: Publicar BloocksDash.apk directo en Releases (sin ZIP)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view latest-apk >/dev/null 2>&1; then
+            gh release upload latest-apk BloocksDash.apk --clobber
+          else
+            gh release create latest-apk BloocksDash.apk \
+              --title "Bloocks Dash APK" \
+              --notes "Instalador directo BloocksDash.apk para Android (100% sin WiFi)." \
+              --latest
+          fi
+
+      - name: Subir BloocksDash.apk en Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: BloocksDash-APK

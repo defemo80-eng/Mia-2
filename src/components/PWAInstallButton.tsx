@@ -115,8 +115,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'c
                 Archivo .APK listo en el código
               </p>
               <p className="text-xs text-blue-100 leading-relaxed">
-                El código ya incluye la configuración Android de Capacitor y el compilador automático para generar{' '}
-                <strong className="text-white">BloocksDash.apk</strong> al exportarlo a GitHub.
+                El código ya genera <strong className="text-white">BloocksDash.apk</strong> firmado y listo para instalar en la sección{' '}
+                <strong className="text-white">Releases</strong> de GitHub, sin tener que extraer archivos ZIP.
               </p>
             </div>
 
